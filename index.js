@@ -37,11 +37,19 @@ app.post("/webhooks/shopify", async (req, res) => {
 
   const o = JSON.parse(req.body.toString("utf8"));
   const client = await pool.connect();
+  
   try {
+    
     await client.query("BEGIN");
 
     // Upsert customer (if present)
     if (o.customer?.id) {
+      const customerPhone =
+        o.customer?.phone
+        ?? o.customer?.default_address?.phone
+        ?? o.shipping_address?.phone
+        ?? o.billing_address?.phone
+        ?? null;
       await client.query(`
         INSERT INTO customers_whook (id, admin_graphql_api_id, first_name, last_name, email, phone, state,
           currency, verified_email, created_at, updated_at, raw)
@@ -64,7 +72,7 @@ app.post("/webhooks/shopify", async (req, res) => {
         o.customer.first_name,
         o.customer.last_name,
         o.customer.email,
-        o.customer.phone,
+        customerPhone,
         o.customer.state,
         o.customer.currency,
         !!o.customer.verified_email,
